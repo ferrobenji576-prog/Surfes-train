@@ -1,0 +1,41 @@
+name: Surfers Train - CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-logica-pc:
+    name: Prueba de logica (PC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar y correr la simulacion
+        run: |
+          gcc -DPC_TEST -Wall -Wextra main.c -o test -lm
+          ./test
+
+  build-ps2:
+    name: Compilar ELF para PS2
+    needs: test-logica-pc
+    runs-on: ubuntu-latest
+    container: ps2dev/ps2dev:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar toolchain
+        run: |
+          echo "PS2SDK=$PS2SDK"
+          ls "$PS2SDK" || true
+      - name: Compilar
+        run: make clean && make -j"$(nproc)"
+      - name: Verificar ELF
+        run: |
+          test -f surfers_train.elf
+          ls -lh surfers_train.elf
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: surfers_train-elf
+          path: surfers_train.elf
+          if-no-files-found: error
